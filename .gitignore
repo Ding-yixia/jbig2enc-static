@@ -1,0 +1,50 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+.idea/*
+*.suo
+*.ncb
+*.user
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Docs source
+doc/*.pdf
+doc/*.html
+
+# Test images (optional, keep if needed)
+# images/*.tif
+
+# Source build intermediates (target-specific .o objects from autotools)
+# We keep the meson build/ directory
+/src/.libs
+/src/jbig2
+Debug*
+Release*
+
+# Autotools generated files
+autom4te*
+config.*
+configure
+install-sh
+missing
+ltmain.sh
+ar-lib
+compile
+libtool
+Makefile
+Makefile.in
+*.la
+*.lo
+*.m4
+*.in
+m4/
+local/
+
+# Object files inside source tree (not build/)
+*.o

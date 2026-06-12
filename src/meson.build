@@ -62,7 +62,7 @@ test(
         '-s',
         '-a',
         '-v',
-        meson.project_source_root() / 'images' / 'feyn.tif',
+        meson.project_source_root() / 'images' / 'test.pbm',
     ],
 )
 

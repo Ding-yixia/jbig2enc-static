@@ -1,4 +1,4 @@
-# JBIG2 Encoder — Full Build (All Image Formats)
+# JBIG2 Encoder — CMake Build
 
 This is an encoder for [JBIG2](doc/fcd14492.pdf), based on [agl/jbig2enc](https://github.com/agl/jbig2enc).
 
@@ -13,96 +13,100 @@ better compression than G4. This encoder can:
 
 It uses the (Apache-ish licensed) [Leptonica library](https://github.com/danbloomberg/leptonica). Version 1.74 or later is required.
 
-> **This branch (`main`):** Full build with all Leptonica image format backends
-> **enabled** (libjpeg-turbo, libtiff, libpng, zlib). Supports all image formats
-> that Leptonica can handle (JPEG, TIFF, PNG, BMP, PNM, etc.).
+> **This branch (`cmake`):** Uses CMake with `FetchContent` (with local source
+> fallback) to build jbig2enc. Supports both minimal and full Leptonica
+> configurations via the `JBIG2ENC_MINIMAL` option.
 >
-> For a minimal build (Leptonica only, BMP/PNM only), see the
-> [`minimal-jbig2`](https://github.com/Ding-yixia/jbig2enc-static/tree/minimal-jbig2) branch.
+> For Meson-based builds, see the
+> [`main`](https://github.com/Ding-yixia/jbig2enc-static) or
+> [`minimal-jbig2`](https://github.com/Ding-yixia/jbig2enc-static/tree/minimal-jbig2) branches.
 
 ---
 
-## Build Instructions (Windows — MSVC 2022 + Meson)
+## Build Instructions (Windows — MSVC 2022 + CMake)
 
 ### Prerequisites
 
 1. **Visual Studio 2022** with the "Desktop development with C++" workload
-2. **Python 3.x** (for Meson)
-3. **Git**
+2. **CMake** ≥ 3.14
+3. **Git** (optional)
 
 ### Step-by-step
 
 ```powershell
-# 1. Install Meson and Ninja
-pip install meson ninja
-
-# 2. Open VS 2022 Developer PowerShell
+# 1. Open VS 2022 Developer PowerShell
 #    (Search "Developer PowerShell for VS 2022" in Start Menu, or run:)
 Import-Module "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
 Enter-VsDevShell -VsInstallPath "C:\Program Files\Microsoft Visual Studio\2022\Community" -SkipAutomaticLocation -DevCmdArguments "-arch=x64"
 
-# 3. Clone and build
+# 2. Clone and build (minimal mode — no external image libs)
 git clone https://github.com/Ding-yixia/jbig2enc-static.git
 cd jbig2enc-static
-meson setup build --default-library=static
-meson compile -C build
+git checkout cmake
+cmake -B build -DJBIG2ENC_MINIMAL=ON
+cmake --build build --config Release
 
-# 4. Test
-meson test -C build
+# 3. Test (BMP/PBM only in minimal mode)
+build\Release\jbig2.exe -s -a images\test.pbm > output.jb2
 ```
 
-> Meson will automatically download and build all dependencies (Leptonica,
-> libjpeg-turbo, libtiff, libpng, zlib) via its wrap system — no manual
-> installation needed.
+> **Note:** If you have Leptonica installed on your system, CMake will use it.
+> Otherwise, it will look for a local copy in `subprojects/leptonica-*/`
+> and build it automatically.
+
+### Full build (all image formats)
+
+```powershell
+cmake -B build -DJBIG2ENC_MINIMAL=OFF
+cmake --build build --config Release
+```
+
+This enables JPEG, TIFF, PNG, GIF, WebP and ZLIB support in Leptonica.
+> **Caution:** With `JBIG2ENC_MINIMAL=OFF` and no system-installed Leptonica,
+> CMake will try to download Leptonica from GitHub, which requires network access.
 
 ### Output
 
 | File | Description |
 |---|---|
-| `build/src/libjbig2enc.a` | Static library (jbig2enc + all deps linked in) |
-| `build/src/jbig2.exe` | Command-line encoder |
-| `build/subprojects/libleptonica.a` | Leptonica static library |
-| `build/subprojects/libjpeg.a` | libjpeg-turbo static library |
-| `build/subprojects/libtiff.a` | libtiff static library |
-| `build/subprojects/libz.a` | zlib static library |
+| `build/Release/libjbig2enc.lib` | Static library (MSVC .lib format) |
+| `build/Release/jbig2.exe` | Command-line encoder |
+| `build/leptonica/src/Release/leptonica-1.87.0.lib` | Leptonica static library |
 
-### Usage
+---
 
-```powershell
-# Encode a TIFF image (full symbol compression + arithmetic coding)
-build\src\jbig2.exe -s -a images\feyn.tif > output.jb2
+## Build Instructions (Linux / macOS — CMake)
 
-# Encode with PDF fragments
-build\src\jbig2.exe -s -a -p images\feyn.tif > output.jb2
-python jbig2topdf.py output > out.pdf
+```sh
+# Clone and build
+git clone https://github.com/Ding-yixia/jbig2enc-static.git
+cd jbig2enc-static
+git checkout cmake
+cmake -B build -DJBIG2ENC_MINIMAL=ON
+cmake --build build
+
+# Test
+./build/jbig2 -s -a images/test.pbm > output.jb2
 ```
 
 ---
 
-## Build Instructions (Linux / macOS — Meson)
+## CMake Options
 
-```sh
-# Install Meson and Ninja
-pip install meson ninja
-
-# Clone and build
-git clone https://github.com/Ding-yixia/jbig2enc-static.git
-cd jbig2enc-static
-meson setup build --default-library=static
-meson compile -C build
-
-# Test
-meson test -C build
-```
+| Option | Default | Description |
+|---|---|---|
+| `JBIG2ENC_MINIMAL` | `OFF` | Disable Leptonica external image libs (JPEG/TIFF/PNG/GIF/WEBP/ZLIB) |
+| `BUILD_SHARED_LIBS` | `OFF` | Build Leptonica as shared library (not recommended for static linking) |
 
 ---
 
 ## Branch Overview
 
-| Branch | Description | Dependencies | Input Formats |
-|---|---|---|---|
-| [`main`](https://github.com/Ding-yixia/jbig2enc-static) | Full build | Leptonica + libjpeg-turbo + libtiff + libpng + zlib | All (JPEG, TIFF, PNG, BMP, PNM, ...) |
-| [`minimal-jbig2`](https://github.com/Ding-yixia/jbig2enc-static/tree/minimal-jbig2) | Minimal build | Leptonica only | BMP, PNM (PBM/PGM/PPM) |
+| Branch | Build System | Description |
+|---|---|---|
+| [`main`](https://github.com/Ding-yixia/jbig2enc-static) | Meson | Full build with all image format deps |
+| [`minimal-jbig2`](https://github.com/Ding-yixia/jbig2enc-static/tree/minimal-jbig2) | Meson | Minimal build (Leptonica only) |
+| [`cmake`](https://github.com/Ding-yixia/jbig2enc-static/tree/cmake) | CMake | CMake build with `JBIG2ENC_MINIMAL` option |
 
 ---
 
